@@ -1,0 +1,3097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio Perttu — Art Class Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1209;
+    --cream: #f5f0e8;
+    --warm-white: #faf7f2;
+    --sienna: #b5451b;
+    --ochre: #c9922a;
+    --sage: #6b7c5a;
+    --slate: #3d4f5c;
+    --cobalt: #2a4a7f;
+    --rose: #c45c6a;
+    --gold: #d4a843;
+    --canvas: #ede8df;
+    --shadow: rgba(26,18,9,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Crimson Pro', Georgia, serif;
+    background: var(--warm-white);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Canvas grain texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.5;
+  }
+
+  /* ===================== LOGIN ===================== */
+  #login-screen {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: var(--cream);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .login-bg-paint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .paint-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.25;
+  }
+  .pb1 { width: 500px; height: 500px; background: var(--sienna); top: -150px; left: -100px; }
+  .pb2 { width: 400px; height: 400px; background: var(--cobalt); bottom: -100px; right: -80px; }
+  .pb3 { width: 300px; height: 300px; background: var(--ochre); top: 40%; left: 60%; }
+  .pb4 { width: 250px; height: 250px; background: var(--sage); top: 20%; right: 10%; }
+
+  .login-card {
+    background: var(--warm-white);
+    border-radius: 3px;
+    padding: 3.5rem 4rem;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 8px 60px var(--shadow), 0 2px 8px rgba(0,0,0,0.08);
+    position: relative;
+    border-top: 5px solid var(--sienna);
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: -5px; left: 20px;
+    width: 60px; height: 5px;
+    background: var(--ochre);
+  }
+  .login-card::after {
+    content: '';
+    position: absolute;
+    top: -5px; left: 80px;
+    width: 30px; height: 5px;
+    background: var(--cobalt);
+  }
+
+  .login-logo {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .login-logo .palette-icon {
+    font-size: 3.5rem;
+    display: block;
+    margin-bottom: 0.5rem;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .login-logo h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .login-logo .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--sienna);
+    margin-top: 0.4rem;
+  }
+
+  .tab-switcher {
+    display: flex;
+    border-bottom: 2px solid var(--canvas);
+    margin-bottom: 2rem;
+  }
+
+  .tab-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 0.8rem 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #999;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.25s;
+  }
+
+  .tab-btn.active {
+    color: var(--sienna);
+    border-bottom-color: var(--sienna);
+  }
+
+  .tab-btn:hover:not(.active) { color: var(--ink); }
+
+  .login-form { display: none; }
+  .login-form.active { display: block; }
+
+  .form-group {
+    margin-bottom: 1.4rem;
+  }
+
+  .form-group label {
+    display: block;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin-bottom: 0.5rem;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 0.9rem 1.1rem;
+    border: 1.5px solid var(--canvas);
+    background: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.1rem;
+    color: var(--ink);
+    border-radius: 2px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .form-group input:focus {
+    border-color: var(--sienna);
+    background: var(--warm-white);
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 1rem;
+    background: var(--sienna);
+    color: white;
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    margin-top: 0.5rem;
+  }
+
+  .btn-primary:hover {
+    background: var(--ink);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px var(--shadow);
+  }
+
+  .error-msg {
+    display: none;
+    background: #fde8e4;
+    border-left: 3px solid var(--sienna);
+    padding: 0.7rem 1rem;
+    font-size: 0.95rem;
+    color: var(--sienna);
+    margin-top: 1rem;
+    border-radius: 0 2px 2px 0;
+  }
+
+  /* ===================== MAIN APP ===================== */
+  #app { display: none; min-height: 100vh; }
+
+  /* HEADER */
+  .site-header {
+    background: var(--ink);
+    color: white;
+    padding: 0 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 70px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+
+  .header-logo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+  }
+
+  .header-logo .logo-mark {
+    width: 38px; height: 38px;
+    background: var(--sienna);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .header-logo h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: white;
+    letter-spacing: -0.01em;
+  }
+
+  .header-logo .header-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ochre);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .user-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(212,168,67,0.1);
+    border: 1px solid rgba(212,168,67,0.2);
+    padding: 0.4rem 0.8rem;
+    border-radius: 2px;
+  }
+
+  .logout-btn {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.7);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.8rem;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .logout-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+
+  /* ===================== HOME / DASHBOARD ===================== */
+  #home-view { display: block; }
+
+  .hero-banner {
+    background: linear-gradient(135deg, #1a1209 0%, #2a1a0e 50%, #1a1209 100%);
+    padding: 4rem 3rem;
+    position: relative;
+    overflow: hidden;
+    min-height: 280px;
+    display: flex;
+    align-items: center;
+  }
+
+  .hero-banner .hero-paint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .hero-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.3;
+  }
+  .hb1 { width: 400px; height: 400px; background: var(--sienna); top: -100px; right: -100px; }
+  .hb2 { width: 300px; height: 300px; background: var(--cobalt); bottom: -100px; left: 30%; }
+
+  .hero-content {
+    position: relative;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .hero-content .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+  }
+
+  .hero-content h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    color: white;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.2rem;
+  }
+
+  .hero-content h1 em {
+    color: var(--ochre);
+    font-style: italic;
+  }
+
+  .hero-content p {
+    color: rgba(255,255,255,0.6);
+    font-size: 1.15rem;
+    max-width: 480px;
+    line-height: 1.6;
+  }
+
+  /* BRUSH STROKE DIVIDER */
+  .brush-divider {
+    height: 8px;
+    background: linear-gradient(90deg, var(--sienna) 0%, var(--ochre) 30%, var(--cobalt) 60%, var(--sage) 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .brush-divider::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 3px,
+      rgba(255,255,255,0.3) 3px,
+      rgba(255,255,255,0.3) 4px
+    );
+  }
+
+  /* CLASSES GRID */
+  .classes-section {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 3.5rem 3rem;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .section-heading h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  .section-heading .line {
+    flex: 1;
+    height: 2px;
+    background: var(--canvas);
+    position: relative;
+  }
+
+  .section-heading .line::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0;
+    width: 80px; height: 2px;
+    background: var(--sienna);
+  }
+
+  .classes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .class-card {
+    background: white;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 12px var(--shadow);
+    position: relative;
+    border: 1px solid var(--canvas);
+  }
+
+  .class-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px var(--shadow);
+  }
+
+  .class-card-header {
+    height: 160px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+  }
+
+  .card-art-img, .class-card-header svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s ease;
+    filter: brightness(0.92) saturate(1.05);
+  }
+
+  .class-card:hover .card-art-img,
+  .class-card:hover .class-card-header svg {
+    transform: scale(1.06);
+    filter: brightness(1) saturate(1.15);
+  }
+
+  .card-art-fallback {
+    font-size: 3rem;
+    color: var(--ochre);
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-art-credit {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 100%);
+    padding: 1.2rem 0.9rem 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.75);
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+
+  .class-card-icon {
+    font-size: 3rem;
+    z-index: 1;
+    position: relative;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+    transition: transform 0.3s;
+  }
+
+  .class-card:hover .class-card-icon { transform: scale(1.15) rotate(-5deg); }
+
+  .class-card-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.9;
+  }
+
+  /* Class color schemes — used as fallback tint ring */
+  .class-art1 { border-top: 3px solid #b5451b; }
+  .class-art2 { border-top: 3px solid #2a4a7f; }
+  .class-art3 { border-top: 3px solid #6b7c5a; }
+  .class-art4 { border-top: 3px solid #7a3b6e; }
+  .class-photo { border-top: 3px solid #444; }
+  .class-art8 { border-top: 3px solid #c9922a; }
+  .class-art7 { border-top: 3px solid #c45c6a; }
+  .class-sculpt { border-top: 3px solid #3d4f5c; }
+  .class-history { border-top: 3px solid #5c3d1e; }
+
+  .class-card-body {
+    padding: 1.3rem 1.5rem 1.5rem;
+  }
+
+  .class-card-body h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 0.4rem;
+    letter-spacing: -0.01em;
+  }
+
+  .class-card-body .assignment-count {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: #888;
+    text-transform: uppercase;
+  }
+
+  .class-card-body .assignment-count span {
+    color: var(--sienna);
+    font-weight: 700;
+  }
+
+  .card-arrow {
+    position: absolute;
+    bottom: 1.2rem;
+    right: 1.2rem;
+    width: 30px; height: 30px;
+    background: var(--cream);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem;
+    color: var(--sienna);
+    transition: all 0.2s;
+  }
+
+  .class-card:hover .card-arrow {
+    background: var(--sienna);
+    color: white;
+  }
+
+  /* ===================== CLASS VIEW ===================== */
+  #class-view { display: none; }
+
+  .class-view-header {
+    padding: 3rem 3rem 2rem;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--sienna);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    margin-bottom: 1.5rem;
+    transition: gap 0.2s;
+  }
+
+  .back-btn:hover { gap: 0.8rem; }
+
+  .class-view-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 900;
+    color: var(--ink);
+    letter-spacing: -0.03em;
+    margin-bottom: 0.5rem;
+  }
+
+  .class-view-title .accent { color: var(--sienna); font-style: italic; }
+
+  .assignments-container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 0 3rem 4rem;
+  }
+
+  .no-assignments {
+    text-align: center;
+    padding: 5rem 2rem;
+    color: #aaa;
+  }
+
+  .no-assignments .empty-icon { font-size: 4rem; margin-bottom: 1rem; opacity: 0.4; }
+
+  .no-assignments h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-style: italic;
+    margin-bottom: 0.5rem;
+    color: #bbb;
+  }
+
+  .no-assignments p {
+    font-size: 1rem;
+    color: #ccc;
+  }
+
+  .assignments-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 2rem;
+  }
+
+  .assignment-card {
+    background: white;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 2px 16px var(--shadow);
+    border: 1px solid var(--canvas);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .assignment-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--shadow);
+  }
+
+  .assignment-img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .assignment-img-placeholder {
+    width: 100%;
+    height: 220px;
+    background: linear-gradient(135deg, var(--canvas), var(--cream));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: var(--ochre);
+    opacity: 0.4;
+  }
+
+  .assignment-body {
+    padding: 1.5rem;
+  }
+
+  .assignment-body h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+
+  .assignment-body p {
+    font-size: 1rem;
+    color: #555;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+  }
+
+  .due-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: white;
+    background: var(--sienna);
+    padding: 0.4rem 0.8rem;
+    border-radius: 2px;
+  }
+
+  /* ===================== TEACHER DASHBOARD ===================== */
+  #teacher-view { display: none; }
+
+  .teacher-header {
+    background: var(--ink);
+    color: white;
+    padding: 2.5rem 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .teacher-header .teacher-blob {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 80% 50%, rgba(181,69,27,0.3) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .teacher-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: white;
+    letter-spacing: -0.02em;
+    position: relative;
+    margin-bottom: 0.3rem;
+  }
+
+  .teacher-header p {
+    color: rgba(255,255,255,0.5);
+    font-size: 1rem;
+    position: relative;
+  }
+
+  .teacher-content {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 3rem;
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .teacher-content { grid-template-columns: 1fr; }
+  }
+
+  /* ADD ASSIGNMENT FORM */
+  .add-form-panel {
+    background: white;
+    border-radius: 4px;
+    padding: 2rem;
+    box-shadow: 0 2px 20px var(--shadow);
+    border: 1px solid var(--canvas);
+    position: sticky;
+    top: 90px;
+  }
+
+  .panel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid var(--canvas);
+    letter-spacing: -0.01em;
+  }
+
+  .form-group select {
+    width: 100%;
+    padding: 0.9rem 1.1rem;
+    border: 1.5px solid var(--canvas);
+    background: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.05rem;
+    color: var(--ink);
+    border-radius: 2px;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 12px;
+    transition: border-color 0.2s;
+  }
+
+  .form-group select:focus { border-color: var(--sienna); }
+
+  .form-group textarea {
+    width: 100%;
+    padding: 0.9rem 1.1rem;
+    border: 1.5px solid var(--canvas);
+    background: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.05rem;
+    color: var(--ink);
+    border-radius: 2px;
+    resize: vertical;
+    min-height: 100px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-group textarea:focus { border-color: var(--sienna); }
+
+  /* Image upload */
+  .img-upload-area {
+    border: 2px dashed var(--canvas);
+    border-radius: 4px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--cream);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .img-upload-area:hover { border-color: var(--sienna); background: #fdf8f4; }
+
+  .img-upload-area input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .img-upload-area .upload-icon { font-size: 2rem; margin-bottom: 0.5rem; opacity: 0.5; }
+
+  .img-upload-area p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #aaa;
+  }
+
+  .img-preview {
+    width: 100%;
+    max-height: 180px;
+    object-fit: cover;
+    border-radius: 3px;
+    display: none;
+    border: 1px solid var(--canvas);
+  }
+
+  /* TEACHER ASSIGNMENTS LIST */
+  .teacher-assignments-panel h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .teacher-class-section {
+    margin-bottom: 2.5rem;
+  }
+
+  .teacher-class-section h4 {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--sienna);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--canvas);
+  }
+
+  .teacher-assignment-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: white;
+    border-radius: 4px;
+    margin-bottom: 0.7rem;
+    border: 1px solid var(--canvas);
+    box-shadow: 0 1px 6px var(--shadow);
+    transition: box-shadow 0.2s;
+  }
+
+  .teacher-assignment-row:hover { box-shadow: 0 3px 16px var(--shadow); }
+
+  .tar-img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 3px;
+    flex-shrink: 0;
+    border: 1px solid var(--canvas);
+  }
+
+  .tar-img-placeholder {
+    width: 60px;
+    height: 60px;
+    background: var(--canvas);
+    border-radius: 3px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: var(--ochre);
+    opacity: 0.6;
+  }
+
+  .tar-info { flex: 1; min-width: 0; }
+
+  .tar-info h5 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 0.2rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tar-info .tar-due {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #999;
+  }
+
+  .delete-btn {
+    background: none;
+    border: 1px solid var(--canvas);
+    color: #ccc;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .delete-btn:hover { background: #fee; border-color: var(--sienna); color: var(--sienna); }
+
+  /* ===================== SUCCESS TOAST ===================== */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--ink);
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-left: 4px solid var(--sage);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 9999;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ===================== DECORATIVE ===================== */
+  .paint-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .paint-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-up {
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  .class-card:nth-child(1) { animation-delay: 0.05s; }
+  .class-card:nth-child(2) { animation-delay: 0.1s; }
+  .class-card:nth-child(3) { animation-delay: 0.15s; }
+  .class-card:nth-child(4) { animation-delay: 0.2s; }
+  .class-card:nth-child(5) { animation-delay: 0.25s; }
+  .class-card:nth-child(6) { animation-delay: 0.3s; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .site-header { padding: 0 1.5rem; }
+    .classes-section, .assignments-container, .class-view-header { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .hero-banner { padding: 3rem 1.5rem; }
+    .teacher-content { padding: 1.5rem; }
+    .login-card { padding: 2.5rem 2rem; }
+  }
+
+  /* ===================== EMAIL BAR ===================== */
+  .email-bar {
+    background: var(--cobalt);
+    padding: 0.55rem 3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.8);
+  }
+  .email-bar .email-label { color: var(--gold); font-weight: 700; }
+  .email-bar a {
+    color: white;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255,255,255,0.35);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .email-bar a:hover { color: var(--gold); border-color: var(--gold); }
+  .email-bar .email-dot {
+    width: 6px; height: 6px;
+    background: var(--sage);
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: pulse 2.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  /* ===================== KILN TRACKER ===================== */
+  .kiln-section {
+    margin-top: 2.5rem;
+    background: white;
+    border-radius: 4px;
+    border: 1px solid var(--canvas);
+    box-shadow: 0 2px 16px var(--shadow);
+    overflow: hidden;
+  }
+
+  .kiln-header {
+    background: linear-gradient(135deg, #3d4f5c, #5a7080);
+    padding: 1.2rem 1.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .kiln-header h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: white;
+    letter-spacing: -0.01em;
+  }
+
+  .kiln-header .kiln-icon { font-size: 1.5rem; }
+
+  .kiln-add-row {
+    display: flex;
+    gap: 0.6rem;
+    padding: 1.2rem 1.5rem;
+    background: var(--cream);
+    border-bottom: 1px solid var(--canvas);
+  }
+
+  .kiln-add-row input {
+    flex: 1;
+    padding: 0.7rem 1rem;
+    border: 1.5px solid var(--canvas);
+    background: white;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    color: var(--ink);
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .kiln-add-row input:focus { border-color: var(--slate); }
+
+  .kiln-add-btn {
+    padding: 0.7rem 1.2rem;
+    background: var(--slate);
+    color: white;
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+  .kiln-add-btn:hover { background: var(--ink); }
+
+  .kiln-list { padding: 0.5rem 0; min-height: 60px; }
+
+  .kiln-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 1.5rem;
+    border-bottom: 1px solid var(--canvas);
+    transition: background 0.15s;
+  }
+  .kiln-item:last-child { border-bottom: none; }
+  .kiln-item:hover { background: var(--warm-white); }
+
+  .kiln-item.done { background: #f2faf4; }
+  .kiln-item.done .kiln-item-name { text-decoration: line-through; color: #aaa; }
+
+  .kiln-checkbox {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--canvas);
+    background: white;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    transition: all 0.2s;
+    color: transparent;
+  }
+  .kiln-checkbox.checked {
+    background: var(--sage);
+    border-color: var(--sage);
+    color: white;
+  }
+
+  .kiln-item-name {
+    flex: 1;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.05rem;
+    color: var(--ink);
+    transition: color 0.2s;
+  }
+
+  .kiln-status-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.7rem;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .kiln-status-badge.firing {
+    background: #fff3e0;
+    color: #b5451b;
+    border: 1px solid #f4c58a;
+  }
+
+  .kiln-status-badge.complete {
+    background: #e8f5e9;
+    color: #4a7c5a;
+    border: 1px solid #9dc9a3;
+  }
+
+  .kiln-delete-btn {
+    background: none;
+    border: none;
+    color: #ddd;
+    cursor: pointer;
+    font-size: 0.8rem;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .kiln-delete-btn:hover { background: #fee; color: var(--sienna); }
+
+  .kiln-empty {
+    padding: 2rem;
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: #ccc;
+    font-size: 1rem;
+  }
+
+  /* Student kiln view (read-only) */
+  .kiln-student-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--canvas);
+  }
+  .kiln-student-item:last-child { border-bottom: none; }
+  .kiln-student-item.done { background: #f2faf4; }
+  .kiln-student-item.done .kiln-item-name { color: #555; text-decoration: none; }
+
+  /* ===================== EXTRA CREDIT ===================== */
+  .extra-credit-section {
+    background: linear-gradient(135deg, #1a1209 0%, #2c1d10 100%);
+    padding: 4rem 3rem;
+    position: relative;
+    overflow: hidden;
+    margin-top: 0;
+  }
+
+  .extra-credit-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  .ec-blob1 { position: absolute; width: 500px; height: 500px; background: radial-gradient(circle, rgba(212,168,67,0.15) 0%, transparent 70%); top: -150px; right: -100px; pointer-events: none; }
+  .ec-blob2 { position: absolute; width: 350px; height: 350px; background: radial-gradient(circle, rgba(181,69,27,0.2) 0%, transparent 70%); bottom: -100px; left: 10%; pointer-events: none; }
+
+  .extra-credit-inner {
+    max-width: 1300px;
+    margin: 0 auto;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  @media (max-width: 900px) {
+    .extra-credit-inner { grid-template-columns: 1fr; gap: 2rem; }
+  }
+
+  .ec-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .ec-label::before {
+    content: '✦';
+    font-size: 0.7rem;
+  }
+
+  .ec-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+    font-weight: 900;
+    color: white;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 1.2rem;
+  }
+
+  .ec-title em { color: var(--gold); font-style: italic; }
+
+  .ec-desc {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.65);
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
+    max-width: 500px;
+  }
+
+  .ec-due {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--gold);
+    padding: 0.5rem 1rem;
+    border-radius: 2px;
+    font-weight: 700;
+  }
+
+  .ec-image-frame {
+    position: relative;
+  }
+
+  .ec-image-frame::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border: 2px solid rgba(212,168,67,0.3);
+    border-radius: 3px;
+    pointer-events: none;
+  }
+
+  .ec-image-frame::after {
+    content: '';
+    position: absolute;
+    inset: -16px;
+    border: 1px solid rgba(212,168,67,0.12);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  .ec-img {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    border-radius: 3px;
+    display: block;
+    border: 3px solid rgba(212,168,67,0.4);
+  }
+
+  .ec-empty {
+    border: 2px dashed rgba(255,255,255,0.15);
+    border-radius: 4px;
+    height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.25);
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    gap: 0.8rem;
+  }
+
+  .ec-empty-icon { font-size: 2.5rem; opacity: 0.4; }
+
+  .ec-none {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: rgba(255,255,255,0.2);
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.3rem;
+  }
+
+  /* Teacher EC form */
+  .ec-form-panel {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 4px;
+    padding: 1.8rem;
+    margin-top: 2rem;
+  }
+
+  .ec-form-panel .panel-title {
+    color: var(--gold);
+    border-bottom-color: rgba(255,255,255,0.08);
+    margin-bottom: 1.2rem;
+    font-size: 1.1rem;
+  }
+
+  .ec-form-panel .form-group label { color: rgba(255,255,255,0.5); }
+
+  .ec-form-panel .form-group input,
+  .ec-form-panel .form-group textarea,
+  .ec-form-panel .form-group select {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,255,255,0.12);
+    color: white;
+  }
+
+  .ec-form-panel .form-group input::placeholder,
+  .ec-form-panel .form-group textarea::placeholder { color: rgba(255,255,255,0.25); }
+
+  .ec-form-panel .form-group input:focus,
+  .ec-form-panel .form-group textarea:focus { border-color: var(--gold); }
+
+  .ec-form-panel .img-upload-area {
+    background: rgba(255,255,255,0.04);
+    border-color: rgba(255,255,255,0.12);
+  }
+
+  .ec-form-panel .img-upload-area p { color: rgba(255,255,255,0.3); }
+
+  .btn-gold {
+    width: 100%;
+    padding: 1rem;
+    background: var(--gold);
+    color: var(--ink);
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    margin-top: 0.5rem;
+    font-weight: 700;
+  }
+  .btn-gold:hover { background: #e8c45a; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(212,168,67,0.3); }
+
+  .btn-clear-ec {
+    width: 100%;
+    padding: 0.7rem;
+    background: none;
+    color: rgba(255,255,255,0.35);
+    border: 1px solid rgba(255,255,255,0.1);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    margin-top: 0.6rem;
+  }
+  .btn-clear-ec:hover { background: rgba(255,100,100,0.1); color: #f99; border-color: rgba(255,100,100,0.2); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--cream); }
+  ::-webkit-scrollbar-thumb { background: var(--sienna); border-radius: 3px; }
+
+  /* ===================== ARTIST OF THE MONTH ===================== */
+  .aom-banner {
+    background: linear-gradient(90deg, var(--cobalt) 0%, #1a3560 60%, #0f2040 100%);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .aom-inner {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 1.2rem 3rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .aom-star {
+    font-size: 1.8rem;
+    flex-shrink: 0;
+    animation: spin-slow 8s linear infinite;
+  }
+
+  @keyframes spin-slow {
+    0%   { transform: rotate(0deg) scale(1); }
+    50%  { transform: rotate(180deg) scale(1.1); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
+  .aom-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 0.2rem;
+  }
+
+  .aom-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: white;
+    letter-spacing: -0.01em;
+  }
+
+  .aom-title em { color: var(--gold); font-style: italic; }
+
+  .aom-desc {
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.65);
+    line-height: 1.5;
+  }
+
+  .aom-due-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: var(--ink);
+    padding: 0.35rem 0.8rem;
+    border-radius: 2px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .aom-empty {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+    padding: 1rem 0;
+  }
+
+  /* ===================== PHOTO SUBMISSION ===================== */
+  .photo-submit-zone {
+    margin-top: 1rem;
+    border-top: 1px dashed var(--canvas);
+    padding-top: 1rem;
+  }
+
+  .photo-submit-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--cobalt);
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .photo-submit-label::before { content: '📤'; font-size: 0.8rem; }
+
+  .photo-submit-form {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .photo-submit-form input {
+    flex: 1;
+    padding: 0.6rem 0.9rem;
+    border: 1.5px solid var(--canvas);
+    background: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    color: var(--ink);
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .photo-submit-form input:focus { border-color: var(--cobalt); }
+
+  .photo-submit-btn {
+    padding: 0.6rem 1rem;
+    background: var(--cobalt);
+    color: white;
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+
+  .photo-submit-btn:hover { background: var(--ink); }
+
+  .photo-submitted-msg {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sage);
+    padding: 0.5rem 0;
+  }
+
+  .photo-submissions-list {
+    margin-top: 0.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .submission-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    background: #e8f0f8;
+    color: var(--cobalt);
+    border: 1px solid #c5d8ee;
+    padding: 0.3rem 0.7rem;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  /* Teacher photo toggle button in assignment row */
+  .photo-toggle-btn {
+    padding: 0.35rem 0.7rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: 2px;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .photo-toggle-btn.open {
+    background: #e8f0f8;
+    color: var(--cobalt);
+    border-color: #c5d8ee;
+  }
+
+  .photo-toggle-btn.closed {
+    background: var(--cream);
+    color: #999;
+    border-color: var(--canvas);
+  }
+
+  .photo-toggle-btn:hover { opacity: 0.8; }
+
+  /* Photo upload label */
+  .sub-file-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    border: 2px dashed var(--canvas);
+    border-radius: 3px;
+    background: var(--cream);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate);
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 0.5rem;
+  }
+  .sub-file-label:hover { border-color: var(--cobalt); background: #f0f4fa; color: var(--cobalt); }
+  .sub-file-icon { font-size: 1rem; }
+
+  .sub-preview-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    min-height: 0;
+  }
+
+  .sub-preview-thumb {
+    width: 70px;
+    height: 70px;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 2px solid var(--cobalt);
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+
+  /* Teacher submission gallery */
+  .teacher-sub-panel {
+    width: 100%;
+    background: #f8faff;
+    border: 1px solid #d0e0f0;
+    border-top: none;
+    border-radius: 0 0 4px 4px;
+    overflow: hidden;
+    margin-bottom: 0.7rem;
+  }
+
+  .teacher-sub-row {
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid #e8f0f8;
+  }
+  .teacher-sub-row:last-child { border-bottom: none; }
+
+  .teacher-sub-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .teacher-sub-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    flex: 1;
+  }
+
+  .teacher-sub-date {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    color: #999;
+    text-transform: uppercase;
+  }
+
+  .teacher-sub-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .teacher-sub-thumb {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 2px solid var(--canvas);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .teacher-sub-thumb:hover { transform: scale(1.05); box-shadow: 0 4px 16px var(--shadow); border-color: var(--cobalt); }
+
+  /* img-url-group toggle */
+  .img-url-input { display: none; }
+  .img-url-input.visible { display: block; margin-top: 0.75rem; }
+</style>
+</head>
+<body>
+
+<!-- ========== LOGIN SCREEN ========== -->
+<div id="login-screen">
+  <div class="login-bg-paint">
+    <div class="paint-blob pb1"></div>
+    <div class="paint-blob pb2"></div>
+    <div class="paint-blob pb3"></div>
+    <div class="paint-blob pb4"></div>
+  </div>
+
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="palette-icon">🎨</span>
+      <h1>Studio Perttu</h1>
+      <div class="subtitle">Art Class Portal</div>
+    </div>
+
+    <div class="tab-switcher">
+      <button class="tab-btn active" onclick="switchTab('student')">Student</button>
+      <button class="tab-btn" onclick="switchTab('teacher')">Teacher</button>
+    </div>
+
+    <!-- STUDENT LOGIN -->
+    <div id="student-form" class="login-form active">
+      <div class="form-group">
+        <label>Class Access Code</label>
+        <input type="password" id="student-code" placeholder="Enter your class code" />
+      </div>
+      <button class="btn-primary" onclick="studentLogin()">Enter Studio →</button>
+      <div id="student-error" class="error-msg">Incorrect code. Please try again.</div>
+    </div>
+
+    <!-- TEACHER LOGIN -->
+    <div id="teacher-form" class="login-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="teacher-user" placeholder="Teacher username" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="teacher-pass" placeholder="Password" />
+      </div>
+      <button class="btn-primary" onclick="teacherLogin()">Access Teacher Panel →</button>
+      <div id="teacher-error" class="error-msg">Invalid credentials. Please try again.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MAIN APP ========== -->
+<div id="app">
+  <header class="site-header">
+    <div class="header-logo" onclick="showHome()">
+      <div class="logo-mark">🎨</div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:white;">Studio Perttu</div>
+        <div class="header-sub">Art Class Portal</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="user-badge" id="user-badge">Student</div>
+      <button class="logout-btn" onclick="logout()">← Sign Out</button>
+    </div>
+  </header>
+  <div class="email-bar">
+    <div class="email-dot"></div>
+    <span class="email-label">Teacher Contact:</span>
+    <span id="teacher-email-display" style="color:white;user-select:all;cursor:text;font-family:'Space Mono',monospace;"></span>
+    <span style="color:rgba(255,255,255,0.3);margin-left:0.4rem;">— Questions? Copy the email above!</span>
+  </div>
+
+  <!-- HOME VIEW -->
+  <div id="home-view">
+    <div class="hero-banner">
+      <div class="hero-paint">
+        <div class="hero-blob hb1"></div>
+        <div class="hero-blob hb2"></div>
+      </div>
+      <div class="hero-content">
+        <div class="hero-eyebrow">✦ Welcome to your art studio</div>
+        <h1>Create. <em>Explore.</em><br>Express Yourself.</h1>
+        <p>Find your class below to view assignments, project details, and due dates.</p>
+      </div>
+    </div>
+    <div class="brush-divider"></div>
+
+    <!-- ARTIST OF THE MONTH BANNER -->
+    <div class="aom-banner" id="aom-banner">
+      <!-- populated by renderArtistOfMonth() -->
+    </div>
+
+    <div class="classes-section">
+      <div class="section-heading">
+        <h2>Your Classes</h2>
+        <div class="line"></div>
+      </div>
+
+      <div class="classes-grid" id="classes-grid">
+        <!-- populated by JS -->
+      </div>
+    </div>
+
+    <!-- EXTRA CREDIT OF THE WEEK -->
+    <div class="brush-divider"></div>
+    <div class="extra-credit-section" id="extra-credit-home">
+      <div class="ec-blob1"></div>
+      <div class="ec-blob2"></div>
+      <!-- populated by renderExtraCredit() -->
+    </div>
+  </div>
+
+  <!-- CLASS VIEW -->
+  <div id="class-view">
+    <div class="class-view-header">
+      <button class="back-btn" onclick="showHome()">← Back to All Classes</button>
+      <div class="paint-dots" style="margin-bottom:1rem;">
+        <div class="paint-dot" style="background:var(--sienna)"></div>
+        <div class="paint-dot" style="background:var(--ochre)"></div>
+        <div class="paint-dot" style="background:var(--cobalt)"></div>
+      </div>
+      <h1 class="class-view-title" id="class-view-title">Class Name</h1>
+    </div>
+    <div class="brush-divider"></div>
+    <div class="assignments-container">
+      <div id="assignments-display"></div>
+    </div>
+  </div>
+
+  <!-- TEACHER VIEW -->
+  <div id="teacher-view">
+    <div class="teacher-header">
+      <div class="teacher-blob"></div>
+      <h2>Teacher Dashboard</h2>
+      <p>Add and manage assignments for all classes</p>
+    </div>
+    <div class="brush-divider"></div>
+
+    <div class="teacher-content">
+      <!-- ADD FORM -->
+      <div class="add-form-panel">
+        <div class="panel-title">📌 Add New Assignment</div>
+
+        <div class="form-group">
+          <label>Class</label>
+          <select id="form-class">
+            <option value="">— Select a class —</option>
+            <option value="art">Art I – IV</option>
+            <option value="photo">Photography / Yearbook</option>
+            <option value="art8">Art 8</option>
+            <option value="art7">Art 7</option>
+            <option value="sculpt">Sculptures / Ceramics</option>
+            <option value="history">Art History</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Assignment Title</label>
+          <input type="text" id="form-title" placeholder="e.g. Watercolor Landscape" />
+        </div>
+
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="form-desc" placeholder="Describe the assignment requirements, materials, and objectives..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" id="form-due" />
+        </div>
+
+        <div class="form-group">
+          <label>Reference Image</label>
+          <div class="img-upload-area" id="upload-area">
+            <input type="file" id="form-img-file" accept="image/*" onchange="handleFileUpload(event)" />
+            <div class="upload-icon">🖼️</div>
+            <p>Click to upload an image</p>
+          </div>
+          <img class="img-preview" id="img-preview" alt="Preview" />
+
+          <div class="img-url-input" id="url-toggle">
+            <label style="display:block;font-family:'Space Mono',monospace;font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--slate);margin-bottom:0.5rem;">— Or paste image URL —</label>
+            <input type="url" id="form-img-url" placeholder="https://example.com/image.jpg" oninput="previewUrl()" style="width:100%;padding:0.7rem 1rem;border:1.5px solid var(--canvas);background:var(--cream);font-family:'Crimson Pro',serif;font-size:1rem;color:var(--ink);border-radius:2px;outline:none;" />
+          </div>
+          <button type="button" onclick="toggleUrlInput()" style="margin-top:0.7rem;background:none;border:none;font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--cobalt);cursor:pointer;padding:0;">+ Use URL instead</button>
+        </div>
+
+        <button class="btn-primary" onclick="addAssignment()">Add Assignment ✦</button>
+
+        <!-- EXTRA CREDIT FORM -->
+        <div style="margin-top:2rem;padding-top:2rem;border-top:2px solid var(--canvas);">
+          <div class="panel-title" style="font-size:1.1rem;">⭐ Extra Credit of the Week</div>
+          <div class="form-group">
+            <label>Title</label>
+            <input type="text" id="ec-title" placeholder="e.g. Impressionism Reflection" />
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="ec-desc" placeholder="Describe the extra credit opportunity..." style="min-height:80px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Due Date</label>
+            <input type="date" id="ec-due" />
+          </div>
+          <div class="form-group">
+            <label>Image</label>
+            <div class="img-upload-area">
+              <input type="file" id="ec-img-file" accept="image/*" onchange="handleEcFileUpload(event)" />
+              <div class="upload-icon">🖼️</div>
+              <p>Click to upload</p>
+            </div>
+            <img class="img-preview" id="ec-img-preview" alt="EC Preview" />
+            <div id="ec-url-toggle" class="img-url-input">
+              <label style="display:block;font-family:'Space Mono',monospace;font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--slate);margin-bottom:0.5rem;">— Or paste URL —</label>
+              <input type="url" id="ec-img-url" placeholder="https://example.com/image.jpg" oninput="previewEcUrl()" style="width:100%;padding:0.7rem 1rem;border:1.5px solid var(--canvas);background:var(--cream);font-family:'Crimson Pro',serif;font-size:1rem;color:var(--ink);border-radius:2px;outline:none;" />
+            </div>
+            <button type="button" onclick="toggleEcUrlInput()" style="margin-top:0.7rem;background:none;border:none;font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--cobalt);cursor:pointer;padding:0;">+ Use URL instead</button>
+          </div>
+          <button class="btn-primary" style="background:var(--ochre);" onclick="saveExtraCredit()">Post Extra Credit ⭐</button>
+          <button class="btn-clear-ec" style="width:100%;padding:0.7rem;background:none;color:#aaa;border:1px solid var(--canvas);font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;cursor:pointer;border-radius:2px;margin-top:0.6rem;transition:all 0.2s;" onmouseenter="this.style.color='var(--sienna)'" onmouseleave="this.style.color='#aaa'" onclick="clearExtraCredit()">✕ Clear Extra Credit</button>
+        </div>
+
+        <!-- ARTIST OF THE MONTH FORM -->
+        <div style="margin-top:2rem;padding-top:2rem;border-top:2px solid var(--canvas);">
+          <div class="panel-title" style="font-size:1.1rem;">🎨 Artist of the Month</div>
+          <div class="form-group">
+            <label>Artist / Title</label>
+            <input type="text" id="aom-title" placeholder="e.g. Vincent van Gogh" />
+          </div>
+          <div class="form-group">
+            <label>Description (optional)</label>
+            <textarea id="aom-desc" placeholder="Brief description or prompt for students..." style="min-height:70px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Due Date</label>
+            <input type="date" id="aom-due" />
+          </div>
+          <button class="btn-primary" style="background:var(--cobalt);" onclick="saveArtistOfMonth()">Post Artist of the Month 🎨</button>
+          <button style="width:100%;padding:0.7rem;background:none;color:#aaa;border:1px solid var(--canvas);font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;cursor:pointer;border-radius:2px;margin-top:0.6rem;transition:all 0.2s;" onmouseenter="this.style.color='var(--sienna)'" onmouseleave="this.style.color='#aaa'" onclick="clearArtistOfMonth()">✕ Clear Artist of the Month</button>
+        </div>
+
+        <!-- CLASS CARD PHOTOS -->
+        <div style="margin-top:2rem;padding-top:2rem;border-top:2px solid var(--canvas);">
+          <div class="panel-title" style="font-size:1.1rem;">🖼️ Class Card Photos</div>
+          <p style="font-family:'Crimson Pro',serif;font-size:0.95rem;color:#888;margin-bottom:1.2rem;line-height:1.5;">Upload a custom photo for any class card. Replaces the default artwork illustration.</p>
+
+          <div class="form-group">
+            <label>Select Class</label>
+            <select id="cp-class">
+              <option value="">— Choose a class —</option>
+              <option value="art">Art I – IV</option>
+              <option value="photo">Photography / Yearbook</option>
+              <option value="art8">Art 8</option>
+              <option value="art7">Art 7</option>
+              <option value="sculpt">Sculptures / Ceramics</option>
+              <option value="history">Art History</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Upload Photo</label>
+            <div class="img-upload-area" style="padding:1.2rem;">
+              <input type="file" id="cp-file" accept="image/*" onchange="previewClassPhoto(event)" />
+              <div class="upload-icon">🖼️</div>
+              <p>Click to upload image</p>
+            </div>
+            <img id="cp-preview" class="img-preview" alt="Preview" style="margin-top:0.5rem;" />
+          </div>
+
+          <div class="form-group">
+            <label>Photo Caption / Credit (optional)</label>
+            <input type="text" id="cp-credit" placeholder="e.g. Starry Night — Van Gogh, 1889" />
+          </div>
+
+          <button class="btn-primary" onclick="saveClassPhoto()">Set Class Photo 🖼️</button>
+          <button onclick="clearClassPhoto()" style="width:100%;padding:0.7rem;background:none;color:#aaa;border:1px solid var(--canvas);font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;cursor:pointer;border-radius:2px;margin-top:0.6rem;transition:all 0.2s;" onmouseenter="this.style.color='var(--sienna)'" onmouseleave="this.style.color='#aaa'">✕ Remove Custom Photo</button>
+
+          <div id="cp-current-grid" style="margin-top:1.2rem;"></div>
+        </div>
+      </div>
+
+      <!-- TEACHER ASSIGNMENTS VIEW -->
+      <div class="teacher-assignments-panel">
+        <h3>All Assignments</h3>
+        <div id="teacher-assignments-list">
+          <!-- populated by JS -->
+        </div>
+
+        <!-- KILN TRACKER (teacher) -->
+        <div class="kiln-section" style="margin-top:2.5rem;">
+          <div class="kiln-header">
+            <span class="kiln-icon">🔥</span>
+            <h3>Kiln Tracker — Sculptures & Ceramics</h3>
+          </div>
+          <div class="kiln-add-row">
+            <input type="text" id="kiln-input" placeholder="Student name + piece (e.g. Maya — coil pot)" onkeydown="if(event.key==='Enter')addKilnItem()" />
+            <button class="kiln-add-btn" onclick="addKilnItem()">+ Add to Kiln</button>
+          </div>
+          <div class="kiln-list" id="teacher-kiln-list">
+            <!-- populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ Assignment added successfully</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const STUDENT_CODE = '49925';
+const TEACHER_USER = 'bperttu';
+const TEACHER_PASS = 'Spoongue01!';
+
+const CLASSES = [
+  { id: 'art',    name: 'Art I \u2013 IV',              css: 'class-art1',
+    artCredit: 'The Starry Night \u2014 Vincent van Gogh, 1889',
+    desc: 'Studio art for all levels \u2014 I, II, III & IV',
+    svg: `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="sg1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#1a3a6e"/></radialGradient></defs>
+      <rect width="300" height="180" fill="#0d1f4a"/>
+      <ellipse cx="230" cy="38" rx="28" ry="22" fill="#ffe066" opacity="0.9"/>
+      <ellipse cx="230" cy="38" rx="40" ry="32" fill="none" stroke="#ffe8a0" stroke-width="6" opacity="0.4"/>
+      <path d="M0,80 Q30,60 60,75 Q90,90 120,70 Q150,50 180,68 Q210,85 240,65 Q270,45 300,60" stroke="#1e5aa8" stroke-width="10" fill="none" opacity="0.7"/>
+      <path d="M0,95 Q40,75 80,90 Q120,105 160,85 Q200,65 240,80 Q270,90 300,75" stroke="#2a6cc0" stroke-width="8" fill="none" opacity="0.8"/>
+      <path d="M0,110 Q50,95 100,108 Q150,120 200,100 Q250,80 300,95" stroke="#3480d4" stroke-width="7" fill="none" opacity="0.6"/>
+      <circle cx="60" cy="30" r="3" fill="#ffffaa"/><circle cx="100" cy="18" r="2" fill="#ffffaa"/><circle cx="140" cy="25" r="2.5" fill="#ffffaa"/>
+      <circle cx="20" cy="45" r="2" fill="#ffffaa"/><circle cx="170" cy="15" r="2" fill="#ffffaa"/>
+      <path d="M30,180 Q38,120 46,180 Q50,110 54,180 Q42,105 58,105 Q44,120 30,180Z" fill="#1a2a10"/>
+      <rect x="0" y="145" width="300" height="35" fill="#1c3a10"/>
+      <rect x="60" y="130" width="18" height="20" fill="#d4a843" opacity="0.6"/>
+      <rect x="100" y="125" width="20" height="25" fill="#d4a843" opacity="0.5"/>
+    </svg>`},
+  { id: 'photo',  name: 'Photography / Yearbook',  css: 'class-photo',
+    artCredit: 'Migrant Mother \u2014 Dorothea Lange, 1936',
+    desc: 'Digital photography & yearbook design',
+    svg: `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="300" height="180" fill="#2a2018"/>
+      <radialGradient id="pg1" cx="50%" cy="40%" r="55%" xmlns="http://www.w3.org/2000/svg"><stop offset="0%" stop-color="#c8a87a"/><stop offset="100%" stop-color="#1a1008"/></radialGradient>
+      <ellipse cx="150" cy="72" rx="120" ry="90" fill="url(#pg1)"/>
+      <ellipse cx="150" cy="55" rx="28" ry="32" fill="#c9a06a"/>
+      <rect x="120" y="82" width="60" height="65" rx="4" fill="#8a6a3a"/>
+      <ellipse cx="134" cy="88" rx="10" ry="14" fill="#c9a06a"/>
+      <ellipse cx="166" cy="88" rx="10" ry="14" fill="#c9a06a"/>
+      <rect x="128" y="60" width="44" height="20" rx="20" fill="#c9a06a"/>
+      <path d="M136,68 Q150,62 164,68" stroke="#a07840" stroke-width="2" fill="none"/>
+      <ellipse cx="141" cy="66" rx="4" ry="3" fill="#5a3a18"/>
+      <ellipse cx="159" cy="66" rx="4" ry="3" fill="#5a3a18"/>
+      <path d="M130,85 Q120,95 110,120 L140,120 L140,85Z" fill="#6a4a20"/>
+      <path d="M170,85 Q180,95 190,120 L160,120 L160,85Z" fill="#6a4a20"/>
+      <rect x="110" y="118" width="80" height="62" fill="#3a2810"/>
+    </svg>`},
+  { id: 'art8',   name: 'Art 8',                   css: 'class-art8',
+    artCredit: 'Woman with a Parasol \u2014 Claude Monet, 1875',
+    desc: '8th grade studio art',
+    svg: `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="sky8" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a8d4f0"/><stop offset="60%" stop-color="#d4eaf8"/><stop offset="100%" stop-color="#b8d48a"/></linearGradient></defs>
+      <rect width="300" height="180" fill="url(#sky8)"/>
+      <ellipse cx="80" cy="50" rx="55" ry="30" fill="white" opacity="0.7"/>
+      <ellipse cx="200" cy="35" rx="45" ry="22" fill="white" opacity="0.6"/>
+      <ellipse cx="250" cy="55" rx="35" ry="18" fill="white" opacity="0.5"/>
+      <rect x="0" y="130" width="300" height="50" fill="#7aab3a"/>
+      <ellipse cx="148" cy="125" rx="42" ry="12" fill="#88bb44" opacity="0.7"/>
+      <path d="M148,48 L148,130" stroke="#888" stroke-width="2"/>
+      <ellipse cx="148" cy="48" rx="45" ry="16" fill="#e8f8e8" stroke="#aaddaa" stroke-width="2"/>
+      <path d="M103,48 Q148,20 193,48" fill="#f0fff0" stroke="#aaddaa" stroke-width="1.5"/>
+      <ellipse cx="152" cy="95" rx="14" ry="22" fill="#eee8d0"/>
+      <ellipse cx="152" cy="78" rx="11" ry="13" fill="#f0e0c0"/>
+      <path d="M138,105 Q130,125 128,138 L158,138 Q155,125 166,105Z" fill="#d4c8a0"/>
+      <circle cx="152" cy="72" r="9" fill="#f0d0a0"/>
+      <path d="M141,80 Q152,76 163,80" stroke="#c0a070" stroke-width="1.5" fill="none"/>
+      <path d="M0,140 Q50,125 100,138 Q150,148 200,130 Q250,118 300,135 L300,180 L0,180Z" fill="#5a9a28" opacity="0.8"/>
+    </svg>`},
+  { id: 'art7',   name: 'Art 7',                   css: 'class-art7',
+    artCredit: 'The Swing \u2014 Jean-Honor\u00e9 Fragonard, 1767',
+    desc: '7th grade art exploration',
+    svg: `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="grd7" cx="50%" cy="30%" r="70%"><stop offset="0%" stop-color="#b8e88a"/><stop offset="100%" stop-color="#2a5c18"/></radialGradient></defs>
+      <rect width="300" height="180" fill="url(#grd7)"/>
+      <ellipse cx="50" cy="80" rx="55" ry="70" fill="#2a6c18" opacity="0.8"/>
+      <ellipse cx="255" cy="85" rx="60" ry="75" fill="#1e5810" opacity="0.9"/>
+      <ellipse cx="150" cy="20" rx="80" ry="40" fill="#3a8c20" opacity="0.6"/>
+      <line x1="95" y1="0" x2="118" y2="100" stroke="#5a3810" stroke-width="2.5"/>
+      <line x1="205" y1="0" x2="182" y2="100" stroke="#5a3810" stroke-width="2.5"/>
+      <rect x="112" y="98" width="76" height="10" rx="5" fill="#8a5a28"/>
+      <ellipse cx="150" cy="88" rx="18" ry="24" fill="#f4c0d0"/>
+      <circle cx="150" cy="72" r="11" fill="#f0d0b0"/>
+      <path d="M132,100 Q120,118 118,135 L155,135 Q158,118 168,100Z" fill="#e888aa"/>
+      <ellipse cx="110" cy="140" rx="25" ry="8" fill="#3a7c18" opacity="0.8"/>
+      <ellipse cx="200" cy="155" rx="30" ry="10" fill="#2a6c10" opacity="0.8"/>
+      <rect x="0" y="155" width="300" height="25" fill="#1e5010"/>
+      <circle cx="70" cy="165" r="12" fill="#3a8820" opacity="0.7"/>
+      <circle cx="235" cy="162" r="15" fill="#2e7018" opacity="0.7"/>
+    </svg>`},
+  { id: 'sculpt', name: 'Sculptures / Ceramics',   css: 'class-sculpt',
+    artCredit: 'Composition 8 \u2014 Wassily Kandinsky, 1923',
+    desc: '3D art, clay work, and sculpture',
+    svg: `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="300" height="180" fill="#f5f0e0"/>
+      <circle cx="85" cy="65" r="42" fill="none" stroke="#1a1a8a" stroke-width="4"/>
+      <circle cx="85" cy="65" r="28" fill="none" stroke="#1a1a8a" stroke-width="2"/>
+      <circle cx="85" cy="65" r="14" fill="#1a1a8a"/>
+      <polygon points="175,15 225,95 125,95" fill="none" stroke="#cc2200" stroke-width="3.5"/>
+      <polygon points="185,25 215,80 155,80" fill="#cc2200" opacity="0.2"/>
+      <line x1="40" y1="40" x2="260" y2="40" stroke="#1a1a1a" stroke-width="2"/>
+      <line x1="150" y1="10" x2="150" y2="170" stroke="#1a1a1a" stroke-width="2"/>
+      <line x1="40" y1="130" x2="260" y2="50" stroke="#888" stroke-width="1.5" opacity="0.5"/>
+      <rect x="185" y="100" width="55" height="55" fill="none" stroke="#2288cc" stroke-width="3" transform="rotate(-15 212 127)"/>
+      <rect x="195" y="110" width="35" height="35" fill="#2288cc" opacity="0.15" transform="rotate(-15 212 127)"/>
+      <circle cx="230" cy="55" r="18" fill="#f5c800" opacity="0.85"/>
+      <circle cx="230" cy="55" r="10" fill="#f5c800"/>
+      <line x1="55" y1="100" x2="55" y2="170" stroke="#cc2200" stroke-width="3"/>
+      <line x1="40" y1="140" x2="70" y2="140" stroke="#cc2200" stroke-width="3"/>
+      <ellipse cx="260" cy="150" rx="22" ry="12" fill="none" stroke="#22aa44" stroke-width="3"/>
+      <line x1="238" y1="150" x2="282" y2="150" stroke="#22aa44" stroke-width="1.5"/>
+      <line x1="260" y1="138" x2="260" y2="162" stroke="#22aa44" stroke-width="1.5"/>
+    </svg>`},
+  { id: 'history',name: 'Art History',             css: 'class-history',
+    artCredit: 'Storm on the Sea of Galilee \u2014 Rembrandt van Rijn, 1633',
+    desc: 'Survey of world art through the ages',
+    svg: `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="stormsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a1a2e"/><stop offset="50%" stop-color="#2c3e60"/><stop offset="100%" stop-color="#1a3050"/></linearGradient>
+      <linearGradient id="stormwave" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a5080"/><stop offset="100%" stop-color="#0a1828"/></linearGradient></defs>
+      <rect width="300" height="180" fill="url(#stormsky)"/>
+      <ellipse cx="200" cy="45" rx="55" ry="25" fill="#3a3a4a" opacity="0.7"/>
+      <ellipse cx="80" cy="30" rx="70" ry="30" fill="#2a2a3a" opacity="0.8"/>
+      <ellipse cx="250" cy="25" rx="40" ry="18" fill="#3a3040" opacity="0.9"/>
+      <path d="M0,120 Q30,100 60,115 Q90,128 120,108 Q150,88 180,105 Q210,120 240,100 Q270,82 300,98 L300,180 L0,180Z" fill="url(#stormwave)"/>
+      <path d="M0,135 Q25,118 50,132 Q75,145 100,128 Q125,112 150,125 Q175,138 200,120 Q225,104 250,118 Q275,130 300,115 L300,180 L0,180Z" fill="#1a3a60" opacity="0.85"/>
+      <path d="M60,108 Q80,60 72,40 L88,40 Q82,60 100,108Z" fill="#4a3010"/>
+      <path d="M72,40 Q100,55 100,108 L80,108Z" fill="#6a4818" opacity="0.8"/>
+      <path d="M72,42 Q60,52 68,62 Q76,52 88,42Z" fill="#c8b880" opacity="0.9"/>
+      <rect x="58" y="95" width="55" height="28" rx="3" fill="#3a2808"/>
+      <path d="M58,108 Q75,95 113,108" stroke="#5a3810" stroke-width="2" fill="none"/>
+      <ellipse cx="240" cy="40" rx="8" ry="5" fill="#ffffa0" opacity="0.3"/>
+      <circle cx="30" cy="55" r="2" fill="#ffffcc" opacity="0.6"/>
+      <circle cx="270" cy="35" r="1.5" fill="#ffffcc" opacity="0.5"/>
+      <path d="M0,155 Q75,145 150,158 Q225,168 300,152 L300,180 L0,180Z" fill="#0e2038"/>
+    </svg>`},
+];
+
+let assignments = {}; // { classId: [ {...}, ... ] }
+let kilnItems = [];   // [ { id, name, done } ]
+let extraCredit = null;
+let artistOfMonth = null;
+let photoSubmissions = {};
+let classPhotos = {}; // { classId: base64orURL }
+let currentRole = null;
+let currentClass = null;
+
+// ============================================================
+// STORAGE (persistent via window.storage API)
+// ============================================================
+async function loadAssignments() {
+  try {
+    const result = await window.storage.get('art-portal-assignments');
+    if (result && result.value) {
+      assignments = JSON.parse(result.value);
+    }
+  } catch (e) {
+    assignments = {};
+  }
+}
+
+async function saveAssignments() {
+  try {
+    await window.storage.set('art-portal-assignments', JSON.stringify(assignments));
+  } catch (e) {
+    console.error('Save failed', e);
+  }
+}
+
+async function loadKilnItems() {
+  try {
+    const result = await window.storage.get('art-portal-kiln');
+    if (result && result.value) {
+      kilnItems = JSON.parse(result.value);
+    }
+  } catch (e) {
+    kilnItems = [];
+  }
+}
+
+async function saveKilnItems() {
+  try {
+    await window.storage.set('art-portal-kiln', JSON.stringify(kilnItems));
+  } catch (e) {
+    console.error('Kiln save failed', e);
+  }
+}
+
+async function loadExtraCredit() {
+  try {
+    const result = await window.storage.get('art-portal-ec');
+    if (result && result.value) extraCredit = JSON.parse(result.value);
+  } catch (e) { extraCredit = null; }
+}
+
+async function saveExtraCreditData(data) {
+  try {
+    await window.storage.set('art-portal-ec', JSON.stringify(data));
+  } catch (e) { console.error('EC save failed', e); }
+}
+
+async function loadArtistOfMonth() {
+  try {
+    const r = await window.storage.get('art-portal-aom');
+    if (r && r.value) artistOfMonth = JSON.parse(r.value);
+  } catch (e) { artistOfMonth = null; }
+}
+
+async function saveArtistOfMonthData(data) {
+  try {
+    await window.storage.set('art-portal-aom', JSON.stringify(data));
+  } catch (e) { console.error('AOM save failed', e); }
+}
+
+async function loadPhotoSubmissions() {
+  try {
+    const r = await window.storage.get('art-portal-photo-subs');
+    if (r && r.value) photoSubmissions = JSON.parse(r.value);
+  } catch (e) { photoSubmissions = {}; }
+}
+
+async function savePhotoSubmissions() {
+  try {
+    await window.storage.set('art-portal-photo-subs', JSON.stringify(photoSubmissions));
+  } catch (e) { console.error('Photo subs save failed', e); }
+}
+
+async function loadClassPhotos() {
+  try {
+    const r = await window.storage.get('art-portal-class-photos');
+    if (r && r.value) classPhotos = JSON.parse(r.value);
+  } catch (e) { classPhotos = {}; }
+}
+
+async function saveClassPhotos() {
+  try {
+    await window.storage.set('art-portal-class-photos', JSON.stringify(classPhotos));
+  } catch (e) { console.error('Class photos save failed', e); }
+}
+
+// ============================================================
+// LOGIN
+// ============================================================
+function switchTab(role) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.login-form').forEach(f => f.classList.remove('active'));
+  document.querySelector(`.tab-btn:${role === 'student' ? 'first-child' : 'last-child'}`).classList.add('active');
+  document.getElementById(`${role}-form`).classList.add('active');
+  document.getElementById('student-error').style.display = 'none';
+  document.getElementById('teacher-error').style.display = 'none';
+}
+
+function studentLogin() {
+  const code = document.getElementById('student-code').value.trim();
+  if (code === STUDENT_CODE) {
+    currentRole = 'student';
+    showApp();
+  } else {
+    document.getElementById('student-error').style.display = 'block';
+    document.getElementById('student-code').focus();
+  }
+}
+
+function teacherLogin() {
+  const user = document.getElementById('teacher-user').value.trim();
+  const pass = document.getElementById('teacher-pass').value;
+  if (user === TEACHER_USER && pass === TEACHER_PASS) {
+    currentRole = 'teacher';
+    showApp();
+  } else {
+    document.getElementById('teacher-error').style.display = 'block';
+  }
+}
+
+// Allow enter key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const activeForm = document.querySelector('.login-form.active');
+    if (activeForm?.id === 'student-form') studentLogin();
+    else if (activeForm?.id === 'teacher-form') teacherLogin();
+  }
+});
+
+function logout() {
+  currentRole = null;
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('student-code').value = '';
+  document.getElementById('teacher-user').value = '';
+  document.getElementById('teacher-pass').value = '';
+}
+
+// ============================================================
+// APP ROUTING
+// ============================================================
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('user-badge').textContent = currentRole === 'teacher' ? '👩‍🏫 Teacher' : '🎨 Student';
+  // Build email address purely in JS so no static tool can obfuscate it
+  const u = 'bperttu', d = 'etc.k12.mi.us';
+  const el = document.getElementById('teacher-email-display');
+  if (el) el.textContent = u + '\u0040' + d;
+
+  if (currentRole === 'teacher') {
+    showTeacherView();
+  } else {
+    showHome();
+  }
+}
+
+function showHome() {
+  document.getElementById('home-view').style.display = 'block';
+  document.getElementById('class-view').style.display = 'none';
+  document.getElementById('teacher-view').style.display = 'none';
+  renderClassCards();
+  renderArtistOfMonth();
+  renderExtraCredit();
+}
+
+function showTeacherView() {
+  document.getElementById('home-view').style.display = 'none';
+  document.getElementById('class-view').style.display = 'none';
+  document.getElementById('teacher-view').style.display = 'block';
+  renderTeacherAssignments();
+  renderTeacherKiln();
+  renderCurrentClassPhotos();
+}
+
+function showClassView(classId) {
+  currentClass = classId;
+  const cls = CLASSES.find(c => c.id === classId);
+  document.getElementById('home-view').style.display = 'none';
+  document.getElementById('class-view').style.display = 'block';
+  document.getElementById('teacher-view').style.display = 'none';
+  document.getElementById('class-view-title').innerHTML = `<span class="accent">${cls.name}</span>`;
+  renderAssignments(classId);
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderClassCards() {
+  const grid = document.getElementById('classes-grid');
+  grid.innerHTML = '';
+  CLASSES.forEach((cls, i) => {
+    const count = (assignments[cls.id] || []).length;
+    const cp = classPhotos[cls.id];
+    // Support both old string format and new { src, credit } format
+    const customSrc = cp ? (typeof cp === 'string' ? cp : cp.src) : null;
+    const customCredit = cp && typeof cp === 'object' && cp.credit ? cp.credit : null;
+    const displayCredit = customCredit || cls.artCredit;
+
+    const headerContent = customSrc
+      ? `<img src="${customSrc}" alt="${escapeHtml(displayCredit)}" class="card-art-img" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none'" />`
+      : cls.svg;
+
+    const card = document.createElement('div');
+    card.className = `class-card ${cls.css} fade-up`;
+    card.style.animationDelay = `${i * 0.06}s`;
+    card.style.opacity = '0';
+    card.onclick = () => showClassView(cls.id);
+    card.innerHTML = `
+      <div class="class-card-header">
+        ${headerContent}
+        <div class="card-art-credit">${escapeHtml(displayCredit)}</div>
+      </div>
+      <div class="class-card-body">
+        <h3>${cls.name}</h3>
+        <div class="assignment-count"><span>${count}</span> assignment${count !== 1 ? 's' : ''}</div>
+        <p style="font-size:0.95rem;color:#777;margin-top:0.4rem;line-height:1.4;">${cls.desc}</p>
+      </div>
+      <div class="card-arrow">→</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderAssignments(classId) {
+  const container = document.getElementById('assignments-display');
+  const list = assignments[classId] || [];
+
+  let html = '';
+
+  if (list.length === 0) {
+    html += `
+      <div class="no-assignments">
+        <div class="empty-icon">🖼️</div>
+        <h3>Nothing here yet…</h3>
+        <p>Assignments will appear here once your teacher posts them.</p>
+      </div>
+    `;
+  } else {
+    const grid = document.createElement('div');
+    grid.className = 'assignments-grid';
+
+    list.forEach((a, i) => {
+      const card = document.createElement('div');
+      card.className = 'assignment-card fade-up';
+      card.style.animationDelay = `${i * 0.08}s`;
+      card.style.opacity = '0';
+
+      const imgHtml = a.image
+        ? `<img class="assignment-img" src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div class="assignment-img-placeholder" style="display:none;">🖼️</div>`
+        : `<div class="assignment-img-placeholder">🖼️</div>`;
+
+      const due = a.due ? formatDate(a.due) : 'No due date set';
+
+      // Photo submission zone for students
+      let submitZoneHtml = '';
+      if (classId === 'photo') {
+        const subKey = 'submitted_' + classId + '_' + i;
+        const mySubmitted = sessionStorage.getItem(subKey);
+        if (a.submissionsOpen) {
+          if (mySubmitted) {
+            submitZoneHtml = `
+              <div class="photo-submit-zone">
+                <div class="photo-submit-label">Turn-In Zone</div>
+                <div class="photo-submitted-msg">✓ Submitted as: ${escapeHtml(mySubmitted)}</div>
+              </div>`;
+          } else {
+            submitZoneHtml = `
+              <div class="photo-submit-zone">
+                <div class="photo-submit-label">Turn-In Zone — Open</div>
+                <div style="margin-bottom:0.6rem;">
+                  <input type="text" id="subname_${i}" placeholder="Your first &amp; last name"
+                    style="width:100%;padding:0.6rem 0.9rem;border:1.5px solid var(--canvas);background:var(--cream);font-family:'Crimson Pro',serif;font-size:1rem;color:var(--ink);border-radius:2px;outline:none;box-sizing:border-box;margin-bottom:0.5rem;" />
+                  <label class="sub-file-label" for="subfile_${i}">
+                    <span class="sub-file-icon">📷</span> Choose Photo(s) to Upload
+                    <input type="file" id="subfile_${i}" accept="image/*" multiple
+                      style="display:none;" onchange="previewSubFiles(${i})" />
+                  </label>
+                  <div id="subpreviews_${i}" class="sub-preview-strip"></div>
+                </div>
+                <button class="photo-submit-btn" style="width:100%;" onclick="submitPhoto('${classId}', ${i})">Submit Photos ✓</button>
+              </div>`;
+          }
+        } else {
+          submitZoneHtml = `<div class="photo-submit-zone"><div class="photo-submit-label" style="color:#bbb;cursor:default;">Turn-In Not Yet Open</div></div>`;
+        }
+      }
+
+      card.innerHTML = `
+        ${imgHtml}
+        <div class="assignment-body">
+          <h3>${escapeHtml(a.title)}</h3>
+          <p>${escapeHtml(a.description)}</p>
+          <div class="due-date">📅 Due: ${due}</div>
+          ${submitZoneHtml}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    container.innerHTML = '';
+    container.appendChild(grid);
+  }
+
+  if (list.length === 0) container.innerHTML = html;
+
+  // Append kiln tracker for ceramics class
+  if (classId === 'sculpt') {
+    const kilnDiv = document.createElement('div');
+    kilnDiv.style.marginTop = '3rem';
+    const doneCount = kilnItems.filter(k => k.done).length;
+    const totalCount = kilnItems.length;
+
+    let kilnRows = kilnItems.length === 0
+      ? `<div class="kiln-empty">No items in the kiln yet — check back soon!</div>`
+      : kilnItems.map(item => `
+        <div class="kiln-student-item ${item.done ? 'done' : ''}">
+          <div style="width:20px;height:20px;border-radius:50%;background:${item.done ? 'var(--sage)' : 'var(--canvas)'};display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:white;flex-shrink:0;">
+            ${item.done ? '✓' : ''}
+          </div>
+          <span class="kiln-item-name" style="flex:1;font-family:'Crimson Pro',serif;font-size:1.05rem;color:${item.done ? '#555' : 'var(--ink)'};">${escapeHtml(item.name)}</span>
+          <span class="kiln-status-badge ${item.done ? 'complete' : 'firing'}">${item.done ? '✦ Complete' : '🔥 In Kiln'}</span>
+        </div>
+      `).join('');
+
+    kilnDiv.innerHTML = `
+      <div class="kiln-section">
+        <div class="kiln-header" style="justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:0.8rem;">
+            <span class="kiln-icon">🔥</span>
+            <h3>Kiln Tracker</h3>
+          </div>
+          <span style="font-family:'Space Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;color:rgba(255,255,255,0.7);">${doneCount} of ${totalCount} complete</span>
+        </div>
+        <div style="padding:0.8rem 1.5rem;background:var(--cream);border-bottom:1px solid var(--canvas);">
+          <p style="font-family:'Space Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:#999;">Check below to see if your piece is out of the kiln</p>
+        </div>
+        <div class="kiln-list">${kilnRows}</div>
+      </div>
+    `;
+    container.appendChild(kilnDiv);
+  }
+}
+
+function renderTeacherAssignments() {
+  const container = document.getElementById('teacher-assignments-list');
+  container.innerHTML = '';
+
+  let hasAny = false;
+  CLASSES.forEach(cls => {
+    const list = assignments[cls.id] || [];
+    if (list.length === 0) return;
+    hasAny = true;
+
+    const section = document.createElement('div');
+    section.className = 'teacher-class-section';
+    section.innerHTML = `<h4>✦ ${cls.name}</h4>`;
+
+    list.forEach((a, idx) => {
+      const row = document.createElement('div');
+      row.className = 'teacher-assignment-row';
+
+      const imgHtml = a.image
+        ? `<img class="tar-img" src="${escapeHtml(a.image)}" alt="" onerror="this.outerHTML='<div class=\\"tar-img-placeholder\\">🖼️</div>'" />`
+        : `<div class="tar-img-placeholder">🖼️</div>`;
+
+      const due = a.due ? formatDate(a.due) : '—';
+
+      // Count submissions for photo class
+      const subCount = (photoSubmissions[cls.id + '_' + idx] || []).length;
+      const photoToggle = cls.id === 'photo' ? `
+        <button class="photo-toggle-btn ${a.submissionsOpen ? 'open' : 'closed'}"
+          onclick="togglePhotoSubmissions('${cls.id}', ${idx})"
+          title="${a.submissionsOpen ? 'Close turn-in' : 'Open turn-in'}">
+          📤 ${a.submissionsOpen ? 'Open' : 'Closed'}
+        </button>
+        ${subCount > 0 ? `<button class="photo-toggle-btn open" onclick="viewSubmissions('${cls.id}', ${idx})" style="background:#e8f5e9;color:#4a7c5a;border-color:#9dc9a3;">👁 ${subCount} Photo${subCount !== 1 ? 's' : ''}</button>` : ''}
+        ` : '';
+
+      row.innerHTML = `
+        ${imgHtml}
+        <div class="tar-info">
+          <h5>${escapeHtml(a.title)}</h5>
+          <div class="tar-due">Due: ${due}</div>
+        </div>
+        ${photoToggle}
+        <button class="delete-btn" onclick="deleteAssignment('${cls.id}', ${idx})" title="Delete">✕</button>
+      `;
+
+      // Add collapsible submissions gallery below the row for photo class
+      if (cls.id === 'photo') {
+        const panel = document.createElement('div');
+        panel.id = `subpanel_${cls.id}_${idx}`;
+        panel.className = 'teacher-sub-panel';
+        panel.style.display = 'none';
+        row.style.flexWrap = 'wrap';
+        section.appendChild(row);
+        section.appendChild(panel);
+      } else {
+        section.appendChild(row);
+      }
+    });
+
+    container.appendChild(section);
+  });
+
+  if (!hasAny) {
+    container.innerHTML = `<p style="color:#aaa;font-style:italic;font-size:1.1rem;">No assignments posted yet. Use the form to add your first one!</p>`;
+  }
+}
+
+// ============================================================
+// ASSIGNMENT CRUD
+// ============================================================
+async function addAssignment() {
+  const classId = document.getElementById('form-class').value;
+  const title = document.getElementById('form-title').value.trim();
+  const desc = document.getElementById('form-desc').value.trim();
+  const due = document.getElementById('form-due').value;
+  const imgUrl = document.getElementById('form-img-url').value.trim();
+  const imgPreview = document.getElementById('img-preview');
+
+  if (!classId) return alert('Please select a class.');
+  if (!title) return alert('Please enter a title.');
+  if (!desc) return alert('Please add a description.');
+
+  let image = imgUrl || (imgPreview.style.display !== 'none' ? imgPreview.src : '');
+
+  if (!assignments[classId]) assignments[classId] = [];
+  assignments[classId].push({ title, description: desc, due, image, added: Date.now() });
+
+  await saveAssignments();
+  showToast('Assignment added! ✦');
+
+  // Reset form
+  document.getElementById('form-class').value = '';
+  document.getElementById('form-title').value = '';
+  document.getElementById('form-desc').value = '';
+  document.getElementById('form-due').value = '';
+  document.getElementById('form-img-url').value = '';
+  document.getElementById('form-img-file').value = '';
+  imgPreview.style.display = 'none';
+  imgPreview.src = '';
+  document.getElementById('url-toggle').classList.remove('visible');
+
+  renderTeacherAssignments();
+}
+
+async function deleteAssignment(classId, idx) {
+  if (!confirm('Delete this assignment?')) return;
+  assignments[classId].splice(idx, 1);
+  await saveAssignments();
+  renderTeacherAssignments();
+}
+
+// ============================================================
+// IMAGE HANDLING
+// ============================================================
+function handleFileUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const preview = document.getElementById('img-preview');
+    preview.src = ev.target.result;
+    preview.style.display = 'block';
+    document.getElementById('form-img-url').value = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function previewUrl() {
+  const url = document.getElementById('form-img-url').value.trim();
+  const preview = document.getElementById('img-preview');
+  if (url) {
+    preview.src = url;
+    preview.style.display = 'block';
+    preview.onerror = () => { preview.style.display = 'none'; };
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+function toggleUrlInput() {
+  document.getElementById('url-toggle').classList.toggle('visible');
+}
+
+// ============================================================
+// KILN TRACKER
+// ============================================================
+function renderTeacherKiln() {
+  const container = document.getElementById('teacher-kiln-list');
+  if (!container) return;
+
+  if (kilnItems.length === 0) {
+    container.innerHTML = `<div class="kiln-empty">No items added yet. Add a student's piece above.</div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  kilnItems.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = `kiln-item ${item.done ? 'done' : ''}`;
+    row.innerHTML = `
+      <div class="kiln-checkbox ${item.done ? 'checked' : ''}" onclick="toggleKilnItem(${idx})" title="${item.done ? 'Mark as in kiln' : 'Mark as complete'}">
+        ${item.done ? '✓' : ''}
+      </div>
+      <span class="kiln-item-name">${escapeHtml(item.name)}</span>
+      <span class="kiln-status-badge ${item.done ? 'complete' : 'firing'}">${item.done ? '✦ Complete' : '🔥 In Kiln'}</span>
+      <button class="kiln-delete-btn" onclick="deleteKilnItem(${idx})" title="Remove">✕</button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+async function addKilnItem() {
+  const input = document.getElementById('kiln-input');
+  const name = input.value.trim();
+  if (!name) return;
+  kilnItems.push({ id: Date.now(), name, done: false });
+  await saveKilnItems();
+  input.value = '';
+  renderTeacherKiln();
+  showToast('Added to kiln tracker ✦');
+}
+
+async function toggleKilnItem(idx) {
+  kilnItems[idx].done = !kilnItems[idx].done;
+  await saveKilnItems();
+  renderTeacherKiln();
+}
+
+async function deleteKilnItem(idx) {
+  if (!confirm('Remove this item from the kiln tracker?')) return;
+  kilnItems.splice(idx, 1);
+  await saveKilnItems();
+  renderTeacherKiln();
+}
+
+// ============================================================
+// EXTRA CREDIT
+// ============================================================
+function renderExtraCredit() {
+  const container = document.getElementById('extra-credit-home');
+  if (!container) return;
+
+  if (!extraCredit || !extraCredit.title) {
+    container.innerHTML = `
+      <div class="ec-blob1"></div><div class="ec-blob2"></div>
+      <div class="ec-none">✦ No extra credit posted this week — check back soon!</div>
+    `;
+    return;
+  }
+
+  const due = extraCredit.due ? formatDate(extraCredit.due) : null;
+  const imgHtml = extraCredit.image
+    ? `<div class="ec-image-frame"><img class="ec-img" src="${escapeHtml(extraCredit.image)}" alt="Extra Credit" onerror="this.parentElement.innerHTML='<div class=\\'ec-empty\\'><span class=\\'ec-empty-icon\\'>🖼️</span><span>Image unavailable</span></div>'" /></div>`
+    : `<div class="ec-empty"><span class="ec-empty-icon">⭐</span><span>No image provided</span></div>`;
+
+  container.innerHTML = `
+    <div class="ec-blob1"></div><div class="ec-blob2"></div>
+    <div class="extra-credit-inner">
+      <div class="ec-content">
+        <div class="ec-label">Extra Credit of the Week</div>
+        <h2 class="ec-title"><em>${escapeHtml(extraCredit.title)}</em></h2>
+        <p class="ec-desc">${escapeHtml(extraCredit.desc)}</p>
+        ${due ? `<div class="ec-due">📅 Due: ${due}</div>` : ''}
+      </div>
+      <div>${imgHtml}</div>
+    </div>
+  `;
+}
+
+async function saveExtraCredit() {
+  const title = document.getElementById('ec-title').value.trim();
+  const desc = document.getElementById('ec-desc').value.trim();
+  const due = document.getElementById('ec-due').value;
+  const urlInput = document.getElementById('ec-img-url').value.trim();
+  const preview = document.getElementById('ec-img-preview');
+  const image = urlInput || (preview.style.display !== 'none' ? preview.src : '');
+
+  if (!title) return alert('Please enter a title for the extra credit.');
+  if (!desc)  return alert('Please add a description.');
+
+  extraCredit = { title, desc, due, image };
+  await saveExtraCreditData(extraCredit);
+  showToast('Extra Credit posted! ⭐');
+
+  // Reset EC form fields
+  document.getElementById('ec-title').value = '';
+  document.getElementById('ec-desc').value = '';
+  document.getElementById('ec-due').value = '';
+  document.getElementById('ec-img-url').value = '';
+  document.getElementById('ec-img-file').value = '';
+  preview.style.display = 'none'; preview.src = '';
+  document.getElementById('ec-url-toggle').classList.remove('visible');
+}
+
+async function clearExtraCredit() {
+  if (!confirm('Remove the current extra credit post?')) return;
+  extraCredit = null;
+  await saveExtraCreditData(null);
+  showToast('Extra credit cleared.');
+}
+
+function handleEcFileUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const preview = document.getElementById('ec-img-preview');
+    preview.src = ev.target.result;
+    preview.style.display = 'block';
+    document.getElementById('ec-img-url').value = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function previewEcUrl() {
+  const url = document.getElementById('ec-img-url').value.trim();
+  const preview = document.getElementById('ec-img-preview');
+  if (url) { preview.src = url; preview.style.display = 'block'; preview.onerror = () => { preview.style.display = 'none'; }; }
+  else { preview.style.display = 'none'; }
+}
+
+function toggleEcUrlInput() {
+  document.getElementById('ec-url-toggle').classList.toggle('visible');
+}
+
+// ============================================================
+// ARTIST OF THE MONTH
+// ============================================================
+function renderArtistOfMonth() {
+  const banner = document.getElementById('aom-banner');
+  if (!banner) return;
+
+  if (!artistOfMonth || !artistOfMonth.title) {
+    banner.innerHTML = `
+      <div class="aom-inner">
+        <span class="aom-star">🎨</span>
+        <div>
+          <div class="aom-label">Artist of the Month</div>
+          <div class="aom-empty">Not yet posted — check back soon!</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const due = artistOfMonth.due ? formatDate(artistOfMonth.due) : null;
+  banner.innerHTML = `
+    <div class="aom-inner">
+      <span class="aom-star">🎨</span>
+      <div style="flex:1;">
+        <div class="aom-label">Artist of the Month</div>
+        <div class="aom-title"><em>${escapeHtml(artistOfMonth.title)}</em></div>
+        ${artistOfMonth.desc ? `<div class="aom-desc">${escapeHtml(artistOfMonth.desc)}</div>` : ''}
+      </div>
+      ${due ? `<div class="aom-due-chip">📅 Due: ${due}</div>` : ''}
+    </div>`;
+}
+
+async function saveArtistOfMonth() {
+  const title = document.getElementById('aom-title').value.trim();
+  const desc  = document.getElementById('aom-desc').value.trim();
+  const due   = document.getElementById('aom-due').value;
+  if (!title) return alert('Please enter an artist name or title.');
+  artistOfMonth = { title, desc, due };
+  await saveArtistOfMonthData(artistOfMonth);
+  showToast('Artist of the Month posted! 🎨');
+  document.getElementById('aom-title').value = '';
+  document.getElementById('aom-desc').value = '';
+  document.getElementById('aom-due').value = '';
+}
+
+async function clearArtistOfMonth() {
+  if (!confirm('Clear the Artist of the Month?')) return;
+  artistOfMonth = null;
+  await saveArtistOfMonthData(null);
+  showToast('Artist of the Month cleared.');
+}
+
+// ============================================================
+// PHOTO SUBMISSIONS
+// ============================================================
+async function togglePhotoSubmissions(classId, idx) {
+  if (!assignments[classId] || !assignments[classId][idx]) return;
+  assignments[classId][idx].submissionsOpen = !assignments[classId][idx].submissionsOpen;
+  await saveAssignments();
+  renderTeacherAssignments();
+  showToast(assignments[classId][idx].submissionsOpen ? '📤 Turn-in opened!' : 'Turn-in closed.');
+}
+
+function previewSubFiles(idx) {
+  const input = document.getElementById('subfile_' + idx);
+  const strip = document.getElementById('subpreviews_' + idx);
+  if (!input || !strip) return;
+  strip.innerHTML = '';
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.className = 'sub-preview-thumb';
+      strip.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function submitPhoto(classId, idx) {
+  const nameInput = document.getElementById('subname_' + idx);
+  const fileInput = document.getElementById('subfile_' + idx);
+  const name = nameInput ? nameInput.value.trim() : '';
+  if (!name) return alert('Please enter your first and last name.');
+  if (!fileInput || fileInput.files.length === 0) return alert('Please choose at least one photo to upload.');
+
+  const subKey = classId + '_' + idx;
+  if (!photoSubmissions[subKey]) photoSubmissions[subKey] = [];
+
+  // Convert all files to base64
+  const files = Array.from(fileInput.files);
+  const images = await Promise.all(files.map(f => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => res({ name: f.name, data: e.target.result });
+    r.onerror = rej;
+    r.readAsDataURL(f);
+  })));
+
+  photoSubmissions[subKey].push({ name, images, ts: Date.now() });
+  await savePhotoSubmissions();
+  sessionStorage.setItem('submitted_' + subKey, name);
+  renderAssignments(classId);
+  showToast('✓ Photos submitted — ' + name);
+}
+
+function viewSubmissions(classId, idx) {
+  const subKey = classId + '_' + idx;
+  const subs = photoSubmissions[subKey] || [];
+  const panel = document.getElementById('subpanel_' + classId + '_' + idx);
+  if (!panel) return;
+  const isVisible = panel.style.display !== 'none';
+  panel.style.display = isVisible ? 'none' : 'block';
+  if (isVisible) return;
+
+  if (subs.length === 0) {
+    panel.innerHTML = `<div style="padding:1rem;color:#aaa;font-style:italic;font-size:0.95rem;">No submissions yet.</div>`;
+    return;
+  }
+
+  panel.innerHTML = subs.map((sub, si) => {
+    const date = new Date(sub.ts).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+    const thumbs = (sub.images || []).map(img => `
+      <a href="${img.data}" download="${escapeHtml(img.name)}" title="Download ${escapeHtml(img.name)}">
+        <img src="${img.data}" class="teacher-sub-thumb" alt="${escapeHtml(img.name)}" />
+      </a>`).join('');
+    return `
+      <div class="teacher-sub-row">
+        <div class="teacher-sub-meta">
+          <span class="teacher-sub-name">👤 ${escapeHtml(sub.name)}</span>
+          <span class="teacher-sub-date">${date}</span>
+          <button class="kiln-delete-btn" onclick="deleteSubmission('${classId}', ${idx}, ${si})" title="Remove submission">✕</button>
+        </div>
+        <div class="teacher-sub-thumbs">${thumbs}</div>
+      </div>`;
+  }).join('');
+}
+
+async function deleteSubmission(classId, idx, subIdx) {
+  if (!confirm('Remove this submission?')) return;
+  const subKey = classId + '_' + idx;
+  if (photoSubmissions[subKey]) {
+    photoSubmissions[subKey].splice(subIdx, 1);
+    await savePhotoSubmissions();
+    renderTeacherAssignments();
+  }
+}
+
+// ============================================================
+// CLASS CARD PHOTOS
+// ============================================================
+function previewClassPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const preview = document.getElementById('cp-preview');
+    preview.src = ev.target.result;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveClassPhoto() {
+  const classId = document.getElementById('cp-class').value;
+  const preview = document.getElementById('cp-preview');
+  const credit = document.getElementById('cp-credit').value.trim();
+  if (!classId) return alert('Please select a class first.');
+  if (!preview.src || preview.style.display === 'none') return alert('Please upload a photo first.');
+
+  classPhotos[classId] = { src: preview.src, credit: credit };
+  await saveClassPhotos();
+  showToast('Class photo updated! 🖼️');
+
+  document.getElementById('cp-class').value = '';
+  document.getElementById('cp-file').value = '';
+  document.getElementById('cp-credit').value = '';
+  preview.style.display = 'none';
+  preview.src = '';
+  renderCurrentClassPhotos();
+  renderClassCards();
+}
+
+async function clearClassPhoto() {
+  const classId = document.getElementById('cp-class').value;
+  if (!classId) return alert('Please select a class first.');
+  if (!classPhotos[classId]) return alert('No custom photo set for this class.');
+  if (!confirm('Remove the custom photo for this class?')) return;
+  delete classPhotos[classId];
+  await saveClassPhotos();
+  showToast('Custom photo removed.');
+  renderCurrentClassPhotos();
+  renderClassCards();
+}
+
+function renderCurrentClassPhotos() {
+  const container = document.getElementById('cp-current-grid');
+  if (!container) return;
+  const entries = CLASSES.filter(c => classPhotos[c.id]);
+  if (entries.length === 0) { container.innerHTML = ''; return; }
+
+  container.innerHTML = `
+    <div style="font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--slate);margin-bottom:0.6rem;">Current Custom Photos</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+      ${entries.map(cls => {
+        const cp = classPhotos[cls.id];
+        const src = typeof cp === 'string' ? cp : cp.src;
+        const credit = (typeof cp === 'object' && cp.credit) ? cp.credit : cls.artCredit;
+        return `
+          <div style="border-radius:3px;overflow:hidden;border:1px solid var(--canvas);">
+            <img src="${src}" style="width:100%;height:60px;object-fit:cover;display:block;" />
+            <div style="padding:0.3rem 0.4rem;background:var(--cream);">
+              <div style="font-family:'Playfair Display',serif;font-size:0.7rem;font-weight:700;color:var(--ink);line-height:1.2;">${escapeHtml(cls.name)}</div>
+              <div style="font-family:'Space Mono',monospace;font-size:0.48rem;letter-spacing:0.06em;color:#999;margin-top:0.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(credit)}</div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  const [y, m, d] = dateStr.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${months[parseInt(m)-1]} ${parseInt(d)}, ${y}`;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  await loadAssignments();
+  await loadKilnItems();
+  await loadExtraCredit();
+  await loadArtistOfMonth();
+  await loadPhotoSubmissions();
+  await loadClassPhotos();
+}
+
+init();
+</script>
+</body>
+</html>
